@@ -1,1026 +1,769 @@
+ठीक है। इस बार हम पुराने Dashboard वाले अधूरे code को आगे नहीं बढ़ाएँगे। नई `index.html` बनाएँगे और उसमें सिर्फ दिखावटी बटन नहीं, बल्कि वास्तविक काम करने वाले modules होंगे।
+
+एक बात ईमानदारी से स्पष्ट कर दूँ: एक `index.html` से पूरा native Android APK/AAB compile करना संभव नहीं है। उसके लिए Android SDK, Gradle और build backend चाहिए। लेकिन नीचे वाला पहला संस्करण वेबसाइट के अंदर ये सुविधाएँ वास्तव में चलाएगा:
+
+* Projects बनाना, खोलना, rename और delete करना।
+
+* Screens बनाना और बदलना।
+
+* Visual Designer में components जोड़ना, चुनना, हटाना और उनकी properties बदलना।
+
+* Screen preview देखना।
+
+* Blocks workspace में blocks जोड़ना और उनका क्रम बदलना।
+
+* Code Editor में code लिखना और save करना।
+
+* Components और Extensions की searchable library।
+
+* Project को JSON में export और import करना।
+
+* Browser में project data सुरक्षित रखना।
+
+यह पहला वास्तविक working Studio frontend है, पूर्ण native compiler नहीं। APK Builder में अभी compiler की वास्तविक उपलब्धता दिखाई जाएगी—नकली APK download नहीं होगा।
+
+### नई file: `index.html`
+
+GitHub में पुरानी `index.html` को पूरी तरह replace करके यह code लगाएँ। बाकी JavaScript files की जरूरत इस संस्करण को चलाने के लिए नहीं है।
+
+```html
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080d18">
-<meta name="description" content="SHAHEEN EMPIRE STUDIO - Private Android App Development Platform">
 <title>SHAHEEN EMPIRE STUDIO</title>
-
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-:root {
-  --bg:#080d18;
-  --panel:#101827;
-  --panel2:#151f30;
-  --border:#243147;
-  --text:#f1f5f9;
-  --muted:#8b9bb2;
-  --green:#10b981;
-  --green2:#059669;
-  --blue:#3b82f6;
-  --radius:14px;
+:root{
+ --bg:#080d18;--panel:#111b2b;--panel2:#172337;
+ --border:#29374d;--text:#f1f5f9;--muted:#91a0b5;
+ --green:#10b981;--green2:#087f5b;--red:#ef4444;
 }
-
-*{box-sizing:border-box;margin:0;padding:0}
-
-body{
-  font-family:Inter,Arial,sans-serif;
-  background:var(--bg);
-  color:var(--text);
-  min-height:100vh;
-}
-
-button,input{font:inherit}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,Helvetica,sans-serif}
+button,input,textarea,select{font:inherit}
 button{cursor:pointer}
-
-.app{
-  display:flex;
-  min-height:100vh;
-}
-
-/* SIDEBAR */
-
-.sidebar{
-  width:255px;
-  background:#0b1220;
-  border-right:1px solid var(--border);
-  padding:22px 15px;
-  display:flex;
-  flex-direction:column;
-  position:fixed;
-  inset:0 auto 0 0;
-  z-index:10;
-}
-
-.brand{
-  display:flex;
-  align-items:center;
-  gap:11px;
-  padding:5px 8px 25px;
-  border-bottom:1px solid var(--border);
-}
-
-.logo{
-  width:42px;
-  height:42px;
-  border-radius:13px;
-  background:linear-gradient(135deg,#10b981,#065f46);
-  display:grid;
-  place-items:center;
-  font-size:23px;
-}
-
-.brand h2{font-size:15px;letter-spacing:.5px}
-.brand p{font-size:10px;color:var(--green);margin-top:4px;letter-spacing:1.5px}
-
-.nav-label{
-  color:#64748b;
-  font-size:10px;
-  font-weight:800;
-  letter-spacing:1.5px;
-  margin:25px 10px 10px;
-}
-
-.nav-item{
-  width:100%;
-  padding:12px;
-  margin:3px 0;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  border:0;
-  border-radius:10px;
-  background:transparent;
-  color:#aab8ca;
-  text-align:left;
-  font-size:13px;
-  transition:.2s;
-}
-
-.nav-item:hover,.nav-item.active{
-  background:#142b2b;
-  color:#34d399;
-}
-
-.nav-icon{width:21px;text-align:center;font-size:17px}
-
-.sidebar-bottom{
-  margin-top:auto;
-  border-top:1px solid var(--border);
-  padding-top:15px;
-}
-
-.owner{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  padding:10px;
-}
-
-.owner-avatar{
-  width:35px;height:35px;
-  background:#183a32;
-  border-radius:50%;
-  display:grid;
-  place-items:center;
-}
-
-.owner strong{font-size:12px}
-.owner small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
-
-/* MAIN */
-
-.main{
-  margin-left:255px;
-  width:calc(100% - 255px);
-  min-width:0;
-}
-
-.topbar{
-  height:72px;
-  border-bottom:1px solid var(--border);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:0 30px;
-  background:#0b1220;
-  position:sticky;
-  top:0;
-  z-index:5;
-}
-
-.page-title{font-size:15px;font-weight:700}
-
-.top-right{
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-
-.private-tag{
-  border:1px solid #145c48;
-  color:#34d399;
-  background:#102b27;
-  border-radius:30px;
-  padding:7px 11px;
-  font-size:10px;
-  font-weight:700;
-}
-
-.icon-btn{
-  background:var(--panel2);
-  color:white;
-  border:1px solid var(--border);
-  border-radius:10px;
-  padding:9px 12px;
-}
-
-.content{
-  max-width:1500px;
-  padding:30px;
-  margin:auto;
-}
-
-.welcome{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:20px;
-  margin-bottom:28px;
-}
-
-.welcome h1{
-  font-size:27px;
-  font-weight:800;
-  letter-spacing:-1px;
-}
-
-.welcome p{
-  color:var(--muted);
-  font-size:13px;
-  margin-top:9px;
-}
-
-.primary-btn{
-  border:0;
-  border-radius:10px;
-  padding:12px 17px;
-  background:linear-gradient(135deg,#10b981,#059669);
-  color:#fff;
-  font-size:12px;
-  font-weight:700;
-  box-shadow:0 5px 20px #05966925;
-}
-
-.primary-btn:hover{filter:brightness(1.12)}
-
-.section-head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin:27px 0 15px;
-}
-
-.section-head h2{font-size:15px}
-.section-head span{font-size:11px;color:var(--muted)}
-
-/* STATS */
-
-.stats{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:15px;
-}
-
-.stat-card{
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  padding:19px;
-}
-
-.stat-top{
-  display:flex;
-  justify-content:space-between;
-  color:var(--muted);
-  font-size:11px;
-}
-
-.stat-icon{
-  width:35px;height:35px;
-  border-radius:10px;
-  display:grid;
-  place-items:center;
-  background:#15352f;
-  color:#34d399;
-  font-size:17px;
-}
-
-.stat-card h2{font-size:26px;margin:15px 0 5px}
-.stat-card p{font-size:10px;color:var(--muted)}
-
-/* QUICK TOOLS */
-
-.tools{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:13px;
-}
-
-.tool{
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  padding:17px;
-  text-align:left;
-  color:white;
-  transition:.2s;
-}
-
-.tool:hover{
-  border-color:var(--green);
-  transform:translateY(-2px);
-}
-
-.tool-icon{
-  width:39px;height:39px;
-  border-radius:11px;
-  display:grid;
-  place-items:center;
-  background:#162a35;
-  font-size:19px;
-  margin-bottom:14px;
-}
-
-.tool h3{font-size:12px;margin-bottom:6px}
-.tool p{font-size:10px;color:var(--muted);line-height:1.6}
-
-/* PROJECTS */
-
-.project-grid{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:15px;
-}
-
-.project-card{
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  padding:18px;
-  transition:.2s;
-}
-
-.project-card:hover{border-color:#287c63}
-
-.project-header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-}
-
-.project-logo{
-  width:40px;height:40px;
-  border-radius:11px;
-  display:grid;
-  place-items:center;
-  font-size:19px;
-  background:#18382f;
-}
-
-.project-card h3{font-size:14px;margin:16px 0 7px}
-.project-card p{font-size:10px;color:var(--muted)}
-.project-meta{
-  border-top:1px solid var(--border);
-  margin-top:17px;
-  padding-top:13px;
-  display:flex;
-  justify-content:space-between;
-  font-size:10px;
-  color:var(--muted);
-}
-
-.status{
-  color:#34d399;
-  background:#12362e;
-  border-radius:20px;
-  padding:5px 8px;
-  font-size:9px;
-}
-
-/* WORKSPACE */
-
-.workspace{
-  display:none;
-  min-height:calc(100vh - 72px);
-  padding:30px;
-}
-
-.workspace.active{display:block}
-
-.workspace-head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin-bottom:25px;
-  gap:12px;
-}
-
-.workspace-head h1{font-size:24px}
-.workspace-head p{color:var(--muted);font-size:12px;margin-top:8px}
-
-.workspace-panel{
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  padding:25px;
-  min-height:300px;
-}
-
-.empty-state{
-  min-height:250px;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  align-items:center;
-  text-align:center;
-}
-
-.empty-state .big-icon{font-size:45px;margin-bottom:18px}
-.empty-state h2{font-size:17px;margin-bottom:10px}
-.empty-state p{color:var(--muted);font-size:12px;line-height:1.8;max-width:400px}
-
-/* MODAL */
-
-.modal-backdrop{
-  display:none;
-  position:fixed;
-  inset:0;
-  background:#000b;
-  z-index:30;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-}
-
-.modal-backdrop.show{display:flex}
-
-.modal{
-  width:100%;
-  max-width:420px;
-  background:#111c2b;
-  border:1px solid var(--border);
-  border-radius:17px;
-  padding:24px;
-}
-
-.modal h2{font-size:19px;margin-bottom:8px}
-.modal p{font-size:11px;color:var(--muted);margin-bottom:20px}
-
-.field{margin-bottom:15px}
-.field label{display:block;font-size:11px;margin-bottom:8px;color:#b6c4d5}
-
-.field input{
-  width:100%;
-  background:#091321;
-  border:1px solid var(--border);
-  padding:12px;
-  color:white;
-  border-radius:9px;
-  outline:none;
-}
-
-.field input:focus{border-color:var(--green)}
-
-.modal-actions{
-  display:flex;
-  justify-content:flex-end;
-  gap:10px;
-  margin-top:20px;
-}
-
-.secondary-btn{
-  background:#253246;
-  color:white;
-  border:0;
-  border-radius:9px;
-  padding:11px 15px;
-  font-size:11px;
-}
-
-.toast{
-  position:fixed;
-  bottom:25px;
-  right:25px;
-  background:#123c31;
-  border:1px solid #1c8062;
-  padding:13px 18px;
-  border-radius:10px;
-  color:#6ee7b7;
-  font-size:12px;
-  z-index:50;
-  display:none;
-}
-
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#0b1321;border-right:1px solid var(--border);
+ position:fixed;inset:0 auto 0 0;padding:18px 13px;overflow:auto;z-index:10}
+.brand{display:flex;align-items:center;gap:12px;padding:10px 7px 22px;
+ border-bottom:1px solid var(--border)}
+.logo{width:42px;height:42px;border-radius:12px;background:#123b31;
+ display:grid;place-items:center;font-size:24px}
+.brand strong{font-size:13px}.brand small{display:block;color:var(--green);
+ font-size:10px;letter-spacing:2px;margin-top:5px}
+.nav-label{font-size:10px;color:#64748b;margin:23px 9px 8px;
+ letter-spacing:1.4px;font-weight:bold}
+.nav{width:100%;display:flex;gap:11px;align-items:center;padding:12px;
+ border:0;border-radius:9px;background:transparent;color:#aebbd0;
+ text-align:left;margin:3px 0;font-size:13px}
+.nav.active,.nav:hover{background:#15352f;color:#6ee7b7}
+.main{margin-left:245px;width:calc(100% - 245px);min-width:0}
+.topbar{height:65px;position:sticky;top:0;z-index:5;background:#0b1321;
+ border-bottom:1px solid var(--border);display:flex;align-items:center;
+ justify-content:space-between;padding:0 22px}
+.topbar strong{font-size:15px}
+.private{color:#6ee7b7;background:#12352e;border:1px solid #1d614d;
+ padding:8px 12px;border-radius:30px;font-size:10px}
+.menu{display:none}
+.content{padding:24px;max-width:1500px;margin:auto}
+.page{display:none}.page.active{display:block}
+h1{font-size:25px;margin:0 0 8px}
+h2{font-size:17px}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.btn{border:0;border-radius:9px;background:var(--green);color:white;
+ padding:11px 15px;font-weight:bold;font-size:12px}
+.btn:hover{filter:brightness(1.12)}
+.btn.secondary{background:#27364c}
+.btn.danger{background:#7f2630}
+.btn.small{padding:7px 10px}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--panel);border:1px solid var(--border);
+ border-radius:14px;padding:17px;min-width:0}
+.stat{font-size:27px;font-weight:bold;margin-top:15px}
+.stat-label{color:var(--muted);font-size:12px}
+.tool-card{cursor:pointer;transition:.15s}
+.tool-card:hover{border-color:var(--green);transform:translateY(-2px)}
+.tool-icon{font-size:25px;margin-bottom:12px}
+.tool-card strong{font-size:14px}
+.tool-card p{font-size:11px;color:var(--muted);line-height:1.6}
+input,textarea,select{background:#091321;color:white;border:1px solid var(--border);
+ border-radius:8px;padding:11px;outline:none;width:100%;min-width:0}
+input:focus,textarea:focus,select:focus{border-color:var(--green)}
+textarea{min-height:260px;resize:vertical;font-family:monospace;font-size:13px}
+label{font-size:11px;color:#bdc9d9;display:block;margin:12px 0 6px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.project{cursor:pointer}
+.project.selected{border-color:var(--green)}
+.project h3{font-size:14px;margin:13px 0 6px}
+.badge{font-size:9px;color:#6ee7b7;background:#12352e;padding:5px 8px;
+ border-radius:20px}
+.empty{padding:35px;text-align:center;color:var(--muted)}
+.component-list,.extension-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.component-item,.extension-item{background:var(--panel2);border:1px solid var(--border);
+ border-radius:9px;padding:12px;text-align:left;color:white;font-size:12px}
+.component-item:hover{border-color:var(--green)}
+.designer{display:grid;grid-template-columns:210px minmax(230px,1fr) 230px;
+ gap:12px;align-items:start}
+.panel-title{font-size:12px;font-weight:bold;margin-bottom:12px}
+.palette{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.palette button{padding:10px 5px;font-size:11px}
+.phone-wrap{display:flex;justify-content:center;padding:12px;background:#080d18;
+ border-radius:14px;min-height:520px}
+.phone{width:100%;max-width:310px;min-height:500px;background:#fff;color:#111;
+ border:7px solid #293548;border-radius:27px;padding:16px;overflow:auto}
+.phone h3{color:#111}
+.preview-component{padding:9px;margin:7px 0;border:1px dashed #aaa;
+ border-radius:6px;cursor:pointer;color:#222}
+.preview-component.selected{outline:2px solid #10b981}
+.preview-component button{background:#087f5b;color:white;border:0;
+ padding:8px 14px;border-radius:6px}
+.preview-component input{color:#111;background:white}
+.block-area{min-height:350px;background:#091321;border:1px dashed #42516a;
+ border-radius:12px;padding:15px}
+.block{padding:12px;margin:9px 0;border-radius:8px;
+ background:#173e55;border-left:4px solid #38bdf8;font-size:12px;
+ display:flex;justify-content:space-between;align-items:center;gap:10px}
+.block.logic{background:#44351b;border-color:#f59e0b}
+.block.event{background:#153c30;border-color:#10b981}
+.block.variable{background:#382b53;border-color:#a78bfa}
+.code-status{font-size:11px;color:#6ee7b7}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+ background:#123c31;border:1px solid #1c8062;color:#a7f3d0;
+ padding:12px 18px;border-radius:9px;display:none;z-index:30;font-size:12px}
 .toast.show{display:block}
-
-.mobile-menu{display:none}
-
-/* RESPONSIVE */
-
+.modal-bg{position:fixed;inset:0;background:#000b;z-index:20;
+ display:none;align-items:center;justify-content:center;padding:18px}
+.modal-bg.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);
+ border-radius:14px;padding:22px;width:100%;max-width:420px}
+.modal h2{margin-top:0}
+hr{border:0;border-top:1px solid var(--border);margin:15px 0}
 @media(max-width:1050px){
-  .stats{grid-template-columns:repeat(2,1fr)}
-  .tools{grid-template-columns:repeat(2,1fr)}
-  .project-grid{grid-template-columns:repeat(2,1fr)}
+ .grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .designer{grid-template-columns:180px 1fr}
+ .properties{grid-column:1/-1}
 }
-
 @media(max-width:700px){
-  .sidebar{
-    transform:translateX(-100%);
-    transition:.25s;
-    box-shadow:10px 0 35px #0008;
-  }
-  .sidebar.open{transform:translateX(0)}
-  .main{margin-left:0;width:100%}
-  .topbar{padding:0 15px;height:62px}
-  .mobile-menu{display:block}
-  .content,.workspace{padding:19px 14px}
-  .welcome{align-items:flex-start;flex-direction:column}
-  .welcome h1{font-size:23px}
-  .stats{gap:10px}
-  .stat-card{padding:13px}
-  .stat-card h2{font-size:22px}
-  .tools{gap:10px}
-  .tool{padding:13px}
-  .project-grid{grid-template-columns:1fr}
-  .private-tag{font-size:9px}
-  .workspace-head h1{font-size:20px}
-}
-
-@media(max-width:360px){
-  .stats{grid-template-columns:1fr}
-  .tools{grid-template-columns:1fr}
+ .sidebar{transform:translateX(-100%);transition:.2s}
+ .sidebar.open{transform:translateX(0)}
+ .main{margin-left:0;width:100%}
+ .menu{display:inline-block}
+ .topbar{padding:0 12px}
+ .content{padding:15px 12px}
+ .grid,.grid.four{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .card{padding:12px}
+ .designer{grid-template-columns:1fr}
+ .component-list,.extension-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .phone-wrap{min-height:520px}
+ .properties{grid-column:auto}
 }
 </style>
 </head>
-
 <body>
-
 <div class="app">
-
-<!-- SIDEBAR -->
-
 <aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="logo">🦅</div><div>
+ <strong>SHAHEEN EMPIRE</strong><small>PRIVATE STUDIO</small></div></div>
 
-  <div class="brand">
-    <div class="logo">🦅</div>
-    <div>
-      <h2>SHAHEEN EMPIRE</h2>
-      <p>STUDIO</p>
-    </div>
-  </div>
+ <div class="nav-label">WORKSPACE</div>
+ <button class="nav active" data-page="dashboard">▦ Dashboard</button>
+ <button class="nav" data-page="projects">📁 My Projects</button>
+ <button class="nav" data-page="designer">🎨 Visual Designer</button>
+ <button class="nav" data-page="blocks">🧩 Blocks Editor</button>
+ <button class="nav" data-page="code">⌨️ Code Editor</button>
 
-  <div class="nav-label">MAIN MENU</div>
+ <div class="nav-label">DEVELOPMENT</div>
+ <button class="nav" data-page="components">◈ Components</button>
+ <button class="nav" data-page="extensions">🧰 Extensions</button>
+ <button class="nav" data-page="firebase">🔥 Firebase Studio</button>
+ <button class="nav" data-page="build">📦 APK / AAB Builder</button>
 
-  <button class="nav-item active" data-page="dashboard">
-    <span class="nav-icon">▦</span> Dashboard
-  </button>
-
-  <button class="nav-item" data-page="projects">
-    <span class="nav-icon">📁</span> My Projects
-  </button>
-
-  <button class="nav-item" data-page="designer">
-    <span class="nav-icon">🎨</span> Visual Designer
-  </button>
-
-  <button class="nav-item" data-page="blocks">
-    <span class="nav-icon">🧩</span> Blocks Editor
-  </button>
-
-  <button class="nav-item" data-page="code">
-    <span class="nav-icon">⌨️</span> Code Editor
-  </button>
-
-  <div class="nav-label">DEVELOPMENT</div>
-
-  <button class="nav-item" data-page="components">
-    <span class="nav-icon">◈</span> Components
-  </button>
-
-  <button class="nav-item" data-page="extensions">
-    <span class="nav-icon">🧰</span> Extensions
-  </button>
-
-  <button class="nav-item" data-page="firebase">
-    <span class="nav-icon">🔥</span> Firebase Studio
-  </button>
-
-  <button class="nav-item" data-page="build">
-    <span class="nav-icon">📦</span> APK / AAB Builder
-  </button>
-
-  <div class="nav-label">MANAGEMENT</div>
-
-  <button class="nav-item" data-page="security">
-    <span class="nav-icon">🛡️</span> Security Center
-  </button>
-
-  <button class="nav-item" data-page="settings">
-    <span class="nav-icon">⚙️</span> Settings
-  </button>
-
-  <div class="sidebar-bottom">
-    <div class="owner">
-      <div class="owner-avatar">👑</div>
-      <div>
-        <strong>SHAHEEN OWNER</strong>
-        <small>Private Administrator</small>
-      </div>
-    </div>
-  </div>
-
+ <div class="nav-label">MANAGEMENT</div>
+ <button class="nav" data-page="security">🛡️ Security</button>
+ <button class="nav" data-page="settings">⚙️ Settings</button>
+ <hr>
+ <div class="muted">🔒 Private Studio<br>Local browser workspace</div>
 </aside>
 
-<!-- MAIN AREA -->
-
 <main class="main">
-
 <header class="topbar">
-  <div style="display:flex;align-items:center;gap:12px">
-    <button class="icon-btn mobile-menu" id="menuBtn">☰</button>
-    <div class="page-title" id="topTitle">Dashboard</div>
-  </div>
-
-  <div class="top-right">
-    <span class="private-tag">🔒 PRIVATE STUDIO</span>
-    <button class="icon-btn" id="themeBtn" title="Theme">◐</button>
-  </div>
+ <div class="row" style="flex:initial">
+  <button class="btn secondary menu" id="menuBtn">☰</button>
+  <strong id="pageTitle">Dashboard</strong>
+ </div>
+ <span class="private">🔒 PRIVATE STUDIO</span>
 </header>
 
-<!-- DASHBOARD -->
+<div class="content">
 
-<section class="content" id="dashboard">
-
-  <div class="welcome">
-    <div>
-      <h1>Welcome to SHAHEEN STUDIO 🦅</h1>
-      <p>Your private universe for building powerful Android applications.</p>
-    </div>
-
-    <button class="primary-btn" id="newProjectBtn">
-      ＋ Create New Project
-    </button>
-  </div>
-
-  <div class="stats">
-
-    <div class="stat-card">
-      <div class="stat-top">
-        Total Projects
-        <div class="stat-icon">📁</div>
-      </div>
-      <h2 id="projectCount">0</h2>
-      <p>Your private development projects</p>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-top">
-        Components
-        <div class="stat-icon">🧩</div>
-      </div>
-      <h2>0</h2>
-      <p>Component library integration pending</p>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-top">
-        Builds
-        <div class="stat-icon">📦</div>
-      </div>
-      <h2>0</h2>
-      <p>Build engine not connected yet</p>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-top">
-        Security
-        <div class="stat-icon">🛡️</div>
-      </div>
-      <h2>Private</h2>
-      <p>Single-owner architecture planned</p>
-    </div>
-
-  </div>
-
-  <div class="section-head">
-    <h2>Quick Development</h2>
-    <span>START BUILDING</span>
-  </div>
-
-  <div class="tools">
-
-    <button class="tool" data-go="designer">
-      <div class="tool-icon">🎨</div>
-      <h3>Visual Designer</h3>
-      <p>Design your application interface.</p>
-    </button>
-
-    <button class="tool" data-go="blocks">
-      <div class="tool-icon">🧩</div>
-      <h3>Blocks Programming</h3>
-      <p>Create app logic visually.</p>
-    </button>
-
-    <button class="tool" data-go="code">
-      <div class="tool-icon">⌨️</div>
-      <h3>Code Editor</h3>
-      <p>Write and manage source code.</p>
-    </button>
-
-    <button class="tool" data-go="build">
-      <div class="tool-icon">🚀</div>
-      <h3>Build Application</h3>
-      <p>Prepare Android app builds.</p>
-    </button>
-
-  </div>
-
-  <div class="section-head">
-    <h2>Recent Projects</h2>
-    <span id="projectLabel">0 PROJECTS</span>
-  </div>
-
-  <div class="project-grid" id="projectGrid">
-
-    <div class="project-card" style="grid-column:1/-1;text-align:center">
-      <div style="font-size:35px">📂</div>
-      <h3>No projects yet</h3>
-      <p>Create your first SHAHEEN EMPIRE application.</p>
-    </div>
-
-  </div>
-
+<section class="page active" id="dashboard">
+ <h1>Welcome to SHAHEEN STUDIO 🦅</h1>
+ <p class="muted">Your private Android app development workspace.</p>
+ <div class="toolbar">
+  <button class="btn" id="newProject">＋ Create New Project</button>
+  <button class="btn secondary" id="openProjectPage">Open Projects</button>
+ </div>
+ <div class="grid four">
+  <div class="card"><div class="stat-label">Projects</div><div class="stat" id="statProjects">0</div></div>
+  <div class="card"><div class="stat-label">Screens in current project</div><div class="stat" id="statScreens">0</div></div>
+  <div class="card"><div class="stat-label">Components in current screen</div><div class="stat" id="statComponents">0</div></div>
+  <div class="card"><div class="stat-label">Blocks in current project</div><div class="stat" id="statBlocks">0</div></div>
+ </div>
+ <h2>Quick Development</h2>
+ <div class="grid">
+  <div class="card tool-card" data-open="designer"><div class="tool-icon">🎨</div><strong>Visual Designer</strong><p>Add UI components and edit screen properties.</p></div>
+  <div class="card tool-card" data-open="blocks"><div class="tool-icon">🧩</div><strong>Blocks Editor</strong><p>Create and arrange visual logic blocks.</p></div>
+  <div class="card tool-card" data-open="code"><div class="tool-icon">⌨️</div><strong>Code Editor</strong><p>Edit and save project source code.</p></div>
+  <div class="card tool-card" data-open="build"><div class="tool-icon">📦</div><strong>Build Center</strong><p>Check Android build requirements.</p></div>
+ </div>
+ <h2>Recent Projects</h2>
+ <div id="recentProjects" class="grid"></div>
 </section>
 
-<!-- WORKSPACE PAGES -->
-
-<section class="workspace" id="workspace">
-
-  <div class="workspace-head">
-    <div>
-      <h1 id="workspaceTitle">Visual Designer</h1>
-      <p id="workspaceSubtitle">Build your application with SHAHEEN STUDIO.</p>
-    </div>
-    <button class="primary-btn" id="workspaceAction">＋ New Project</button>
-  </div>
-
-  <div class="workspace-panel">
-    <div class="empty-state">
-      <div class="big-icon" id="workspaceIcon">🎨</div>
-      <h2 id="emptyTitle">Your Workspace is Ready</h2>
-      <p id="emptyDescription">
-        The development engine for this module will be integrated in the next stages.
-        Your interface is ready for expansion.
-      </p>
-    </div>
-  </div>
-
+<section class="page" id="projects">
+ <h1>My Projects</h1><p class="muted">Create and manage your app projects.</p>
+ <div class="toolbar"><button class="btn" id="newProject2">＋ New Project</button>
+ <button class="btn secondary" id="exportProject">Export Project JSON</button>
+ <button class="btn secondary" id="importProjectBtn">Import Project JSON</button>
+ <input type="file" id="importProjectFile" accept=".json,application/json" hidden></div>
+ <div id="projectList" class="grid"></div>
 </section>
 
+<section class="page" id="designer">
+ <h1>Visual Designer</h1><p class="muted" id="designerProject">Open or create a project to start designing.</p>
+ <div class="toolbar">
+  <select id="screenSelect" aria-label="Select screen"></select>
+  <button class="btn" id="addScreen">＋ Add Screen</button>
+  <button class="btn secondary" id="previewBtn">Preview</button>
+ </div>
+ <div class="designer">
+  <div class="card">
+   <div class="panel-title">COMPONENTS</div>
+   <input id="paletteSearch" placeholder="Search components...">
+   <div class="palette" id="palette"></div>
+  </div>
+  <div class="card">
+   <div class="panel-title">SCREEN CANVAS</div>
+   <div class="phone-wrap"><div class="phone" id="phone">
+    <h3>My App</h3><p style="color:#666;font-size:12px">Your screen preview</p>
+   </div></div>
+  </div>
+  <div class="card properties">
+   <div class="panel-title">PROPERTIES</div>
+   <div id="properties"><p class="muted">Select a component on the canvas.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="blocks">
+ <h1>Blocks Editor</h1><p class="muted" id="blocksProject">Visual logic workspace.</p>
+ <div class="toolbar">
+  <select id="blockCategory">
+   <option value="event">Events</option><option value="logic">Logic</option>
+   <option value="variable">Variables</option><option value="method">Methods</option>
+  </select>
+  <button class="btn" id="addBlock">＋ Add Block</button>
+  <button class="btn secondary" id="clearBlocks">Clear Blocks</button>
+ </div>
+ <div class="card">
+  <div class="panel-title">BLOCK WORKSPACE</div>
+  <div id="blockArea" class="block-area"></div>
+  <p class="muted">Blocks can be added, edited and reordered. This version stores block definitions; execution and native code generation are not yet connected.</p>
+ </div>
+</section>
+
+<section class="page" id="code">
+ <h1>Code Editor</h1><p class="muted">Edit source files saved inside the current project.</p>
+ <div class="toolbar">
+  <select id="codeLanguage"><option value="html">HTML</option><option value="css">CSS</option><option value="javascript">JavaScript</option><option value="xml">XML</option><option value="kotlin">Kotlin</option><option value="java">Java</option></select>
+  <button class="btn" id="saveCode">Save Code</button>
+  <button class="btn secondary" id="downloadCode">Download File</button>
+ </div>
+ <textarea id="codeEditor" spellcheck="false" placeholder="Write your code here..."></textarea>
+ <p class="code-status" id="codeStatus">No code saved yet.</p>
+</section>
+
+<section class="page" id="components">
+ <h1>Components Library</h1><p class="muted">Browse and add components to the current screen.</p>
+ <div class="toolbar"><input id="componentSearch" placeholder="Search all components..."></div>
+ <div id="componentLibrary" class="component-list"></div>
+</section>
+
+<section class="page" id="extensions">
+ <h1>Extensions Center</h1><p class="muted">Browse available extension definitions.</p>
+ <div class="toolbar"><input id="extensionSearch" placeholder="Search extensions..."></div>
+ <div id="extensionLibrary" class="extension-list"></div>
+</section>
+
+<section class="page" id="firebase">
+ <h1>Firebase Studio</h1>
+ <p class="muted">Firebase configuration status for this browser-based Studio.</p>
+ <div class="card">
+  <h2>Firebase connection</h2>
+  <p class="muted">This standalone file does not connect to Firebase. Your Firebase configuration must be integrated through a separate secure module.</p>
+  <label>Firebase Project ID</label><input id="firebaseProjectId" placeholder="Your Firebase project ID">
+  <label>Firebase Web API Key</label><input id="firebaseApiKey" placeholder="Your Firebase web API key">
+  <button class="btn" id="saveFirebaseConfig">Save local configuration</button>
+  <p class="muted" id="firebaseStatus">Not connected.</p>
+ </div>
+</section>
+
+<section class="page" id="build">
+ <h1>APK / AAB Builder</h1>
+ <div class="card">
+  <h2>Android Build Center</h2>
+  <span class="badge">BUILD BACKEND NOT CONNECTED</span>
+  <p class="muted">This page does not pretend to compile an APK. A real Android build requires an Android project generator, Android SDK, Gradle and a build server.</p>
+  <hr>
+  <div class="grid">
+   <div><div class="stat-label">Current project</div><strong id="buildProject">None selected</strong></div>
+   <div><div class="stat-label">Build status</div><strong>Not available</strong></div>
+  </div>
+  <div class="toolbar">
+   <button class="btn secondary" id="exportBuildProject">Export project data</button>
+  </div>
+  <p class="muted">Exporting project data is not the same as generating an APK or AAB.</p>
+ </div>
+</section>
+
+<section class="page" id="security">
+ <h1>Security Center</h1>
+ <div class="card">
+  <h2>Current browser storage</h2>
+  <p class="muted">Projects are stored in this browser's localStorage. They are not encrypted and are not automatically synchronized to Firebase. Do not store passwords, private keys or secrets here.</p>
+  <span class="badge">LOCAL STORAGE</span>
+ </div>
+</section>
+
+<section class="page" id="settings">
+ <h1>Studio Settings</h1>
+ <div class="card">
+  <h2>Workspace</h2>
+  <label>Studio name</label><input id="studioName" value="SHAHEEN EMPIRE STUDIO">
+  <label>Owner label</label><input id="ownerName" value="SHAHEEN OWNER">
+  <button class="btn" id="saveSettings">Save Settings</button>
+ </div>
+</section>
+
+</div>
 </main>
 </div>
 
-<!-- CREATE PROJECT MODAL -->
-
-<div class="modal-backdrop" id="projectModal">
-  <div class="modal">
-
-    <h2>Create New Project</h2>
-    <p>Create a new private SHAHEEN EMPIRE application project.</p>
-
-    <div class="field">
-      <label>Application Name</label>
-      <input id="appName" placeholder="e.g. SHAHEEN Messenger">
-    </div>
-
-    <div class="field">
-      <label>Package Name</label>
-      <input id="packageName" placeholder="com.shaheenempire.myapp">
-    </div>
-
-    <div class="modal-actions">
-      <button class="secondary-btn" id="cancelModal">Cancel</button>
-      <button class="primary-btn" id="createProject">Create Project</button>
-    </div>
-
+<div class="modal-bg" id="projectModal">
+ <div class="modal">
+  <h2>Create Project</h2>
+  <label>Application name</label><input id="newAppName" placeholder="SHAHEEN Messenger">
+  <label>Package name</label><input id="newPackageName" placeholder="com.shaheenempire.myapp">
+  <div class="toolbar">
+   <button class="btn secondary" id="cancelProject">Cancel</button>
+   <button class="btn" id="createProject">Create Project</button>
   </div>
+ </div>
 </div>
-
 <div class="toast" id="toast"></div>
 
 <script>
-const pages = {
-  dashboard: {
-    title:"Dashboard",
-    icon:"🦅",
-    subtitle:"Your private development command center."
-  },
-  projects:{
-    title:"My Projects",
-    icon:"📁",
-    subtitle:"Manage all your SHAHEEN EMPIRE applications."
-  },
-  designer:{
-    title:"Visual Designer",
-    icon:"🎨",
-    subtitle:"Design Android app screens visually."
-  },
-  blocks:{
-    title:"Blocks Editor",
-    icon:"🧩",
-    subtitle:"Build application logic using visual programming."
-  },
-  code:{
-    title:"Code Editor",
-    icon:"⌨️",
-    subtitle:"Write Java, Kotlin, XML and more."
-  },
-  components:{
-    title:"Components Library",
-    icon:"◈",
-    subtitle:"Explore UI, device, Firebase and advanced components."
-  },
-  extensions:{
-    title:"Extensions Center",
-    icon:"🧰",
-    subtitle:"Manage private components and extensions."
-  },
-  firebase:{
-    title:"Firebase Studio",
-    icon:"🔥",
-    subtitle:"Configure Firebase services for your applications."
-  },
-  build:{
-    title:"APK / AAB Builder",
-    icon:"📦",
-    subtitle:"Prepare, compile and manage Android builds."
-  },
-  security:{
-    title:"Security Center",
-    icon:"🛡️",
-    subtitle:"Manage application security and project protection."
-  },
-  settings:{
-    title:"Studio Settings",
-    icon:"⚙️",
-    subtitle:"Configure your private development environment."
-  }
+"use strict";
+
+const $=id=>document.getElementById(id);
+const STORAGE_KEY="shaheen_studio_projects_v2";
+const ACTIVE_KEY="shaheen_studio_active_v2";
+
+const componentDefinitions=[
+ ["Button","button"],["Label","label"],["TextBox","textbox"],
+ ["TextArea","textarea"],["Image","image"],["Switch","switch"],
+ ["CheckBox","checkbox"],["RadioButton","radio"],["ProgressBar","progress"],
+ ["Card","card"],["Column","column"],["Row","row"],["ListView","list"],
+ ["WebView","webview"],["VideoPlayer","video"],["DatePicker","date"],
+ ["TimePicker","time"],["Slider","slider"],["Spinner","spinner"],
+ ["SearchBar","search"],["FloatingActionButton","fab"],["Divider","divider"],
+ ["Space","space"],["Icon","icon"]
+];
+
+const extensionDefinitions=[
+ "Firebase Authentication","Firebase Realtime Database","Cloud Firestore",
+ "Firebase Storage","Firebase Cloud Messaging","Google Sign-In",
+ "Google Maps","Google Location","Google AdMob Banner",
+ "Google AdMob Interstitial","Google AdMob Rewarded","Google UMP Consent",
+ "Android Biometric","Encrypted Preferences","REST API Connector",
+ "WebSocket Connector","JSON Tools","Camera","Gallery","Text To Speech",
+ "Speech To Text","Notification","WorkManager","Background Service",
+ "Permission Manager","App Integrity Checker","Custom Component Builder"
+];
+
+let projects=[];
+let activeId=null;
+let selectedComponent=null;
+let toastTimer=null;
+
+function toast(message){
+ const t=$("toast");t.textContent=message;t.classList.add("show");
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2300);
+}
+function uid(){return "p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)}
+function currentProject(){return projects.find(p=>p.id===activeId)||null}
+function currentScreen(){
+ const p=currentProject();if(!p)return null;
+ return p.screens.find(s=>s.id===p.activeScreen)||p.screens[0]||null;
+}
+function persist(){
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(projects));
+  if(activeId)localStorage.setItem(ACTIVE_KEY,activeId);
+  else localStorage.removeItem(ACTIVE_KEY);
+ }catch(e){toast("Storage full or unavailable.");}
+}
+function load(){
+ try{
+  const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+  projects=Array.isArray(data)?data:[];
+ }catch(e){projects=[];}
+ activeId=localStorage.getItem(ACTIVE_KEY);
+ if(!projects.some(p=>p.id===activeId))activeId=projects[0]?.id||null;
+}
+function makeProject(name,pkg){
+ const screen={id:uid(),name:"Screen1",components:[]};
+ return {id:uid(),name,pkg,screens:[screen],activeScreen:screen.id,
+  blocks:[],code:{},created:new Date().toISOString()};
+}
+function navigate(page){
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+ document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
+ const target=$(page);if(target)target.classList.add("active");
+ $("pageTitle").textContent=page==="components"?"Components Library":
+ page==="extensions"?"Extensions Center":page==="build"?"APK / AAB Builder":
+ page==="firebase"?"Firebase Studio":page.charAt(0).toUpperCase()+page.slice(1);
+ $("sidebar").classList.remove("open");
+ if(page==="projects")renderProjects();
+ if(page==="designer"){renderDesigner();}
+ if(page==="blocks")renderBlocks();
+ if(page==="components")renderComponentLibrary();
+ if(page==="extensions")renderExtensions();
+ if(page==="dashboard")renderDashboard();
+ if(page==="code")loadCode();
+ if(page==="build")$("buildProject").textContent=currentProject()?.name||"None selected";
+}
+document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
+document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.open)));
+$("menuBtn").onclick=()=>$("sidebar").classList.toggle("open");
+
+function openProjectModal(){
+ $("projectModal").classList.add("show");
+ $("newAppName").value="";$("newPackageName").value="";$("newAppName").focus();
+}
+$("newProject").onclick=openProjectModal;
+$("newProject2").onclick=openProjectModal;
+$("cancelProject").onclick=()=>$("projectModal").classList.remove("show");
+$("projectModal").addEventListener("click",e=>{if(e.target===$("projectModal"))$("projectModal").classList.remove("show")});
+$("createProject").onclick=()=>{
+ const name=$("newAppName").value.trim();
+ const pkg=$("newPackageName").value.trim();
+ if(!name){toast("Enter an application name.");return;}
+ if(pkg&&!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(pkg)){
+  toast("Enter a valid package name.");return;
+ }
+ const p=makeProject(name,pkg||"com.shaheenempire."+name.toLowerCase().replace(/[^a-z0-9]/g,""));
+ projects.unshift(p);activeId=p.id;persist();
+ $("projectModal").classList.remove("show");
+ renderDashboard();toast("Project created.");navigate("designer");
 };
 
-let projects = [];
-
-try{
-  projects = JSON.parse(localStorage.getItem("shaheen_projects") || "[]");
-  if(!Array.isArray(projects)) projects=[];
-}catch(e){
-  projects=[];
+function selectProject(id){
+ if(!projects.some(p=>p.id===id))return;
+ activeId=id;persist();selectedComponent=null;renderDashboard();
+ toast("Project opened.");navigate("designer");
 }
-
-const sidebar = document.getElementById("sidebar");
-const dashboard = document.getElementById("dashboard");
-const workspace = document.getElementById("workspace");
-const topTitle = document.getElementById("topTitle");
-
-function showToast(message){
-  const toast = document.getElementById("toast");
-  toast.textContent = message;
-  toast.classList.add("show");
-  setTimeout(()=>toast.classList.remove("show"),2500);
-}
-
-function navigate(page){
-
-  if(!pages[page]) return;
-
-  document.querySelectorAll(".nav-item").forEach(item=>{
-    item.classList.toggle("active",item.dataset.page===page);
-  });
-
-  topTitle.textContent=pages[page].title;
-  sidebar.classList.remove("open");
-
-  if(page==="dashboard" || page==="projects"){
-    dashboard.style.display="block";
-    workspace.classList.remove("active");
-
-    if(page==="projects"){
-      document.getElementById("projectLabel").textContent="ALL PROJECTS";
-    }else{
-      document.getElementById("projectLabel").textContent=
-        projects.length+" PROJECTS";
-    }
-
-  }else{
-    dashboard.style.display="none";
-    workspace.classList.add("active");
-
-    document.getElementById("workspaceTitle").textContent=pages[page].title;
-    document.getElementById("workspaceSubtitle").textContent=pages[page].subtitle;
-    document.getElementById("workspaceIcon").textContent=pages[page].icon;
-
-    document.getElementById("emptyTitle").textContent=
-      pages[page].title+" Workspace";
-
-    document.getElementById("emptyDescription").textContent=
-      "This module is part of SHAHEEN STUDIO. Its functional engine will be added in the next development stages.";
-
-  }
-}
-
-document.querySelectorAll(".nav-item").forEach(item=>{
-  item.addEventListener("click",()=>{
-    navigate(item.dataset.page);
-  });
-});
-
-document.querySelectorAll("[data-go]").forEach(item=>{
-  item.addEventListener("click",()=>{
-    navigate(item.dataset.go);
-  });
-});
-
-document.getElementById("menuBtn").addEventListener("click",()=>{
-  sidebar.classList.toggle("open");
-});
-
-const modal=document.getElementById("projectModal");
-
-function openModal(){
-  modal.classList.add("show");
-  document.getElementById("appName").focus();
-}
-
-function closeModal(){
-  modal.classList.remove("show");
-}
-
-document.getElementById("newProjectBtn").addEventListener("click",openModal);
-
-document.getElementById("workspaceAction").addEventListener("click",openModal);
-
-document.getElementById("cancelModal").addEventListener("click",closeModal);
-
-modal.addEventListener("click",e=>{
-  if(e.target===modal) closeModal();
-});
-
-function saveProjects(){
-  localStorage.setItem("shaheen_projects",JSON.stringify(projects));
-}
-
 function renderProjects(){
-
-  const grid=document.getElementById("projectGrid");
-
-  document.getElementById("projectCount").textContent=projects.length;
-
-  document.getElementById("projectLabel").textContent=
-    projects.length+" PROJECTS";
-
-  if(projects.length===0){
-    grid.innerHTML=`
-      <div class="project-card" style="grid-column:1/-1;text-align:center">
-        <div style="font-size:35px">📂</div>
-        <h3>No projects yet</h3>
-        <p>Create your first SHAHEEN EMPIRE application.</p>
-      </div>`;
-    return;
-  }
-
-  grid.innerHTML=projects.map((project,index)=>`
-    <div class="project-card">
-      <div class="project-header">
-        <div class="project-logo">📱</div>
-        <span class="status">LOCAL PROJECT</span>
-      </div>
-      <h3>${escapeHTML(project.name)}</h3>
-      <p>${escapeHTML(project.package)}</p>
-      <div class="project-meta">
-        <span>Android Project</span>
-        <button class="secondary-btn" onclick="deleteProject(${index})">Delete</button>
-      </div>
-    </div>
-  `).join("");
+ const root=$("projectList");
+ if(!projects.length){root.innerHTML='<div class="card empty">No projects yet. Create your first project.</div>';return;}
+ root.innerHTML="";
+ projects.forEach(p=>{
+  const card=document.createElement("div");card.className="card project"+(p.id===activeId?" selected":"");
+  const title=document.createElement("h3");title.textContent=p.name;
+  const pkg=document.createElement("p");pkg.className="muted";pkg.textContent=p.pkg;
+  const info=document.createElement("p");info.className="muted";
+  info.textContent=p.screens.length+" screens · "+p.blocks.length+" blocks";
+  const actions=document.createElement("div");actions.className="toolbar";
+  const open=document.createElement("button");open.className="btn small";open.textContent="Open";
+  open.onclick=()=>selectProject(p.id);
+  const rename=document.createElement("button");rename.className="btn secondary small";rename.textContent="Rename";
+  rename.onclick=()=>{const n=prompt("New project name",p.name);if(n?.trim()){p.name=n.trim();persist();renderProjects();}};
+  const del=document.createElement("button");del.className="btn danger small";del.textContent="Delete";
+  del.onclick=()=>{if(confirm("Delete "+p.name+"?")){projects=projects.filter(x=>x.id!==p.id);if(activeId===p.id)activeId=projects[0]?.id||null;persist();renderProjects();renderDashboard();}};
+  actions.append(open,rename,del);card.append(title,pkg,info,actions);root.append(card);
+ });
 }
-
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,char=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[char]);
+function renderDashboard(){
+ $("statProjects").textContent=projects.length;
+ const p=currentProject(),s=currentScreen();
+ $("statScreens").textContent=p?p.screens.length:0;
+ $("statComponents").textContent=s?s.components.length:0;
+ $("statBlocks").textContent=p?p.blocks.length:0;
+ const root=$("recentProjects");root.innerHTML="";
+ if(!projects.length){root.innerHTML='<div class="card empty">No projects yet.</div>';return;}
+ projects.slice(0,4).forEach(p=>{
+  const c=document.createElement("div");c.className="card project";
+  const h=document.createElement("strong");h.textContent=p.name;
+  const d=document.createElement("p");d.className="muted";d.textContent=p.pkg;
+  const b=document.createElement("button");b.className="btn small";b.textContent="Open";
+  b.onclick=()=>selectProject(p.id);c.append(h,d,b);root.append(c);
+ });
 }
+$("openProjectPage").onclick=()=>navigate("projects");
 
-function deleteProject(index){
-  if(!confirm("Delete this local project?"))return;
-  projects.splice(index,1);
-  saveProjects();
-  renderProjects();
-  showToast("Project deleted.");
+function renderPalette(){
+ const root=$("palette");root.innerHTML="";
+ const q=$("paletteSearch").value.toLowerCase();
+ componentDefinitions.filter(x=>x[0].toLowerCase().includes(q)).forEach(x=>{
+  const b=document.createElement("button");b.className="btn secondary";
+  b.textContent=x[0];b.onclick=()=>addComponent(x[0]);root.append(b);
+ });
 }
-
-document.getElementById("createProject").addEventListener("click",()=>{
-
-  const name=document.getElementById("appName").value.trim();
-  const packageName=document.getElementById("packageName").value.trim();
-
-  if(!name){
-    showToast("Enter an application name.");
-    return;
+$("paletteSearch").addEventListener("input",renderPalette);
+function renderDesigner(){
+ const p=currentProject();
+ $("designerProject").textContent=p?"Project: "+p.name:"Create a project first.";
+ renderPalette();
+ const select=$("screenSelect");select.innerHTML="";
+ if(!p){select.innerHTML='<option value="">No project</option>';renderPhone();return;}
+ p.screens.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.name;select.append(o);});
+ select.value=p.activeScreen;
+ renderPhone();renderDashboard();
+}
+$("screenSelect").onchange=()=>{
+ const p=currentProject();if(!p)return;p.activeScreen=$("screenSelect").value;
+ selectedComponent=null;persist();renderPhone();
+};
+$("addScreen").onclick=()=>{
+ const p=currentProject();if(!p){toast("Create a project first.");return;}
+ const n="Screen"+(p.screens.length+1);
+ const s={id:uid(),name:n,components:[]};p.screens.push(s);p.activeScreen=s.id;
+ persist();renderDesigner();toast("Screen added.");
+};
+function addComponent(type){
+ const p=currentProject(),s=currentScreen();
+ if(!p||!s){toast("Create or open a project first.");return;}
+ const item={id:uid(),type,text:type==="Button"?"Button":type==="Label"?"Label text":type,
+  width:"100%",height:"auto",color:"#222222",background:"#ffffff",fontSize:"16"};
+ s.components.push(item);selectedComponent=item.id;persist();renderPhone();renderDashboard();
+ toast(type+" added.");
+}
+function renderPhone(){
+ const phone=$("phone");phone.innerHTML="";
+ const p=currentProject(),s=currentScreen();
+ const heading=document.createElement("h3");heading.textContent=p?.name||"My App";phone.append(heading);
+ if(!s){const t=document.createElement("p");t.textContent="Create a project to begin.";phone.append(t);$("properties").innerHTML='<p class="muted">No project selected.</p>';return;}
+ s.components.forEach(item=>{
+  const el=document.createElement("div");el.className="preview-component"+(selectedComponent===item.id?" selected":"");
+  el.style.width=item.width;el.style.minHeight=item.height==="auto"?"auto":item.height+"px";
+  el.style.color=item.color;el.style.background=item.background;
+  el.style.fontSize=item.fontSize+"px";
+  if(item.type==="Button"){
+   const b=document.createElement("button");b.textContent=item.text;el.append(b);
+  }else if(item.type==="TextBox"||item.type==="SearchBar"){
+   const i=document.createElement("input");i.placeholder=item.text;el.append(i);
+  }else if(item.type==="TextArea"){
+   const t=document.createElement("textarea");t.placeholder=item.text;t.style.width="100%";el.append(t);
+  }else if(item.type==="Image"){
+   const im=document.createElement("div");im.textContent="🖼️ "+item.text;im.style.padding="20px";el.append(im);
+  }else if(item.type==="Switch"||item.type==="CheckBox"){
+   const i=document.createElement("input");i.type="checkbox";el.append(i,document.createTextNode(item.text));
+  }else{
+   el.textContent=item.type==="Divider"?"────────────":item.text;
   }
+  el.onclick=e=>{e.stopPropagation();selectedComponent=item.id;renderPhone();renderProperties();};
+  phone.append(el);
+ });
+ renderProperties();
+}
+function renderProperties(){
+ const root=$("properties"),s=currentScreen();
+ const item=s?.components.find(c=>c.id===selectedComponent);
+ if(!item){root.innerHTML='<p class="muted">Select a component on the canvas.</p>';return;}
+ root.innerHTML="";
+ const fields=[["text","Text / Label"],["width","Width"],["height","Height (px or auto)"],["color","Text color"],["background","Background color"],["fontSize","Font size"]];
+ fields.forEach(([key,label])=>{
+  const l=document.createElement("label");l.textContent=label;
+  const i=document.createElement("input");i.value=item[key]??"";
+  if(key==="color"||key==="background")i.type="color";
+  i.onchange=()=>{item[key]=i.value;persist();renderPhone();};
+  root.append(l,i);
+ });
+ const remove=document.createElement("button");remove.className="btn danger";remove.textContent="Delete Component";
+ remove.onclick=()=>{s.components=s.components.filter(c=>c.id!==item.id);selectedComponent=null;persist();renderPhone();renderDashboard();};
+ root.append(remove);
+}
+$("previewBtn").onclick=()=>{
+ const p=currentProject(),s=currentScreen();if(!p||!s){toast("Create a project first.");return;}
+ const w=window.open("","_blank");
+ if(!w){toast("Allow pop-ups to preview.");return;}
+ const body=s.components.map(c=>{
+  const txt=String(c.text).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  if(c.type==="Button")return `<button>${txt}</button>`;
+  if(c.type==="TextBox")return `<input placeholder="${txt}">`;
+  if(c.type==="TextArea")return `<textarea placeholder="${txt}"></textarea>`;
+  return `<div style="padding:8px;color:${c.color};background:${c.background};font-size:${c.fontSize}px">${txt}</div>`;
+ }).join("");
+ w.document.write("<!doctype html><meta name='viewport' content='width=device-width'><title>"+p.name+"</title><h2>"+p.name+"</h2>"+body);
+ w.document.close();
+};
 
-  if(!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(packageName)){
-    showToast("Enter a valid package name.");
-    return;
-  }
+function renderComponentLibrary(){
+ const root=$("componentLibrary");root.innerHTML="";
+ const q=$("componentSearch").value.toLowerCase();
+ componentDefinitions.filter(x=>x[0].toLowerCase().includes(q)).forEach(x=>{
+  const b=document.createElement("button");b.className="component-item";
+  b.textContent="＋ "+x[0];b.onclick=()=>{addComponent(x[0]);navigate("designer");};
+  root.append(b);
+ });
+}
+$("componentSearch").oninput=renderComponentLibrary;
+function renderExtensions(){
+ const root=$("extensionLibrary");root.innerHTML="";
+ const q=$("extensionSearch").value.toLowerCase();
+ extensionDefinitions.filter(x=>x.toLowerCase().includes(q)).forEach(name=>{
+  const d=document.createElement("div");d.className="extension-item";
+  const title=document.createElement("strong");title.textContent=name;
+  const status=document.createElement("p");status.className="muted";status.textContent="Catalog entry · Native integration required";
+  const b=document.createElement("button");b.className="btn secondary small";b.textContent="Details";
+  b.onclick=()=>alert(name+"\n\nThis is an extension catalog entry. It is not installed in generated Android apps yet.");
+  d.append(title,status,b);root.append(d);
+ });
+}
+$("extensionSearch").oninput=renderExtensions;
 
-  projects.unshift({
-    name:name,
-    package:packageName,
-    createdAt:new Date().toISOString()
-  });
+function renderBlocks(){
+ const p=currentProject();$("blocksProject").textContent=p?"Project: "+p.name:"Create a project first.";
+ const root=$("blockArea");root.innerHTML="";
+ if(!p||!p.blocks.length){root.innerHTML='<div class="empty">No blocks yet. Choose a category and tap Add Block.</div>';return;}
+ p.blocks.forEach((block,index)=>{
+  const d=document.createElement("div");d.className="block "+block.category;
+  const text=document.createElement("span");text.textContent=block.label;
+  const controls=document.createElement("span");
+  const up=document.createElement("button");up.className="btn secondary small";up.textContent="↑";
+  up.onclick=()=>{if(index>0){[p.blocks[index-1],p.blocks[index]]=[p.blocks[index],p.blocks[index-1]];persist();renderBlocks();}};
+  const down=document.createElement("button");down.className="btn secondary small";down.textContent="↓";
+  down.onclick=()=>{if(index<p.blocks.length-1){[p.blocks[index+1],p.blocks[index]]=[p.blocks[index],p.blocks[index+1]];persist();renderBlocks();}};
+  const edit=document.createElement("button");edit.className="btn secondary small";edit.textContent="Edit";
+  edit.onclick=()=>{const n=prompt("Edit block label",block.label);if(n?.trim()){block.label=n.trim();persist();renderBlocks();}};
+  const del=document.createElement("button");del.className="btn danger small";del.textContent="×";
+  del.onclick=()=>{p.blocks.splice(index,1);persist();renderBlocks();renderDashboard();};
+  controls.append(up,down,edit,del);d.append(text,controls);root.append(d);
+ });
+}
+$("addBlock").onclick=()=>{
+ const p=currentProject();if(!p){toast("Create a project first.");return;}
+ const cat=$("blockCategory").value;
+ const defaults={event:"when Button1.Click",logic:"if condition then",variable:"initialize global variable",method:"call procedure"};
+ const label=prompt("Block name / expression",defaults[cat]);
+ if(!label?.trim())return;
+ p.blocks.push({id:uid(),category:cat,label:label.trim()});persist();renderBlocks();renderDashboard();
+};
+$("clearBlocks").onclick=()=>{
+ const p=currentProject();if(!p){toast("Create a project first.");return;}
+ if(confirm("Remove all blocks from this project?")){p.blocks=[];persist();renderBlocks();renderDashboard();}
+};
 
-  saveProjects();
-  renderProjects();
-  closeModal();
+function loadCode(){
+ const p=currentProject();
+ if(!p){$("codeEditor").value="";$("codeStatus").textContent="Create a project first.";return;}
+ const lang=$("codeLanguage").value;
+ $("codeEditor").value=p.code[lang]||"";
+ $("codeStatus").textContent="Editing "+lang+" for "+p.name;
+}
+$("codeLanguage").onchange=loadCode;
+$("saveCode").onclick=()=>{
+ const p=currentProject();if(!p){toast("Create a project first.");return;}
+ const lang=$("codeLanguage").value;p.code[lang]=$("codeEditor").value;
+ persist();$("codeStatus").textContent="Saved "+lang+" · "+new Date().toLocaleTimeString();
+ toast("Code saved.");
+};
+$("downloadCode").onclick=()=>{
+ const lang=$("codeLanguage").value;
+ const ext={javascript:"js",html:"html",css:"css",xml:"xml",kotlin:"kt",java:"java"}[lang];
+ downloadFile("Main."+ext,$("codeEditor").value,"text/plain");
+};
 
-  document.getElementById("appName").value="";
-  document.getElementById("packageName").value="";
+function downloadFile(name,data,type){
+ const blob=new Blob([data],{type});const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download=name;a.click();
+ URL.revokeObjectURL(url);
+}
+function exportCurrent(){
+ const p=currentProject();if(!p){toast("Select a project first.");return;}
+ downloadFile(p.name.replace(/[^a-z0-9_-]/gi,"_")+".json",JSON.stringify(p,null,2),"application/json");
+}
+$("exportProject").onclick=exportCurrent;
+$("exportBuildProject").onclick=exportCurrent;
+$("importProjectBtn").onclick=()=>$("importProjectFile").click();
+$("importProjectFile").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(!data.name||!Array.isArray(data.screens)||!Array.isArray(data.blocks))throw Error("Invalid project file");
+  data.id=uid();projects.unshift(data);activeId=data.id;persist();
+  renderProjects();renderDashboard();toast("Project imported.");
+ }catch(err){toast("Could not import this project JSON.");}
+ e.target.value="";
+};
 
-  navigate("dashboard");
-  showToast("Project created successfully!");
-});
+$("saveFirebaseConfig").onclick=()=>{
+ const config={projectId:$("firebaseProjectId").value.trim(),apiKey:$("firebaseApiKey").value.trim()};
+ localStorage.setItem("shaheen_firebase_config",JSON.stringify(config));
+ $("firebaseStatus").textContent="Configuration saved locally. Firebase is NOT connected.";
+ toast("Local configuration saved.");
+};
+$("saveSettings").onclick=()=>{
+ localStorage.setItem("shaheen_studio_name",$("studioName").value);
+ localStorage.setItem("shaheen_owner_name",$("ownerName").value);
+ toast("Settings saved.");
+};
 
-document.getElementById("themeBtn").addEventListener("click",()=>{
-  showToast("Dark theme is active.");
-});
-
-renderProjects();
+load();renderDashboard();renderProjects();
+if(activeId)renderDesigner();
 </script>
-<script type="module" src="./assets/js/firebase.js"></script>
-
-
-<script type="module" src="./assets/js/firebase.js"></script>
-<script type="module" src="./assets/js/components.js"></script>
-<script type="module" src="./assets/js/extensions.js"></script>
-</body>
-
-  
 </body>
 </html>
+```
+
+### GitHub में लगाने के बाद
+
+* Repository खोलें: `shaheen-empire-studio`
+
+* `index.html` खोलें।
+
+* Edit (पेंसिल) दबाएँ।
+
+* पुराना पूरा code हटाकर ऊपर वाला पूरा code लगाएँ।
+
+* Commit changes करें।
+
+* Vercel deployment पूरा होने के बाद वेबसाइट refresh करें।
+
+### इस संस्करण में क्या वास्तविक रूप से काम करेगा?
+
+| सुविधा                                  | स्थिति |
+| --------------------------------------- | ------ |
+| Project Create / Open / Rename / Delete |        |
+| Screen Create / Select                  |        |
+| Component Add / Select / Delete         |        |
+| Component Properties                    |        |
+| Screen Preview                          |        |
+| Blocks Add / Edit / Reorder / Delete    |        |
+| Code Editor / Save / Download           |        |
+| Components / Extensions Search          |        |
+| Project JSON Import / Export            |        |
+| Firebase live connection                |        |
+| Blocks execution / native generation    |        |
+| Native APK/AAB compilation              |        |
+
+ध्यान दें: यह code पुराने `localStorage` project data को नए storage key में रखता है; पुराना data अपने आप नए project format में migrate नहीं होगा। पहले अपने पुराने projects का backup रखिए।
+
+अगला वास्तविक चरण होगा Designer को native component definitions से जोड़ना और Blocks को executable logic engine में बदलना।
